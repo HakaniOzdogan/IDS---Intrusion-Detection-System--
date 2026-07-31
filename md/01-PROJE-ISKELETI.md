@@ -1,6 +1,6 @@
 # Faz 0 — Proje İskeleti & Ortak Standartlar
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı
 **Bağımlılık:** Yok (ilk faz)
 
 ## Amaç

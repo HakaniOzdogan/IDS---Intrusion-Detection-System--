@@ -1,6 +1,6 @@
 # Faz 1 — Frontend / Panel (Dashboard)
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı (mock veriyle; teknoloji: Vue 3 + Vite, Go backend)
 **Bağımlılık:** Faz 0
 
 ## Amaç
