@@ -1,0 +1,48 @@
+# Production config example. Copy, adjust paths/interfaces for the target
+# host, and deploy alongside the binary/image — this file itself holds no
+# secrets. Anything sensitive (webhook URLs with tokens, future DB
+# credentials) is read from the environment instead, via IDS_-prefixed
+# variables that override the matching key here (see
+# internal/config/load.go — e.g. IDS_ALERTING_CHANNELS wouldn't work for a
+# list, but a single webhook URL can be templated in by whatever deploy
+# tooling renders this file, or read straight from env in a follow-up).
+log:
+  level: info
+
+sensors:
+  nids:
+    enabled: true
+    interface: eth0
+    promiscuous: false
+  hids:
+    enabled: true
+    watch_paths:
+      - /etc/passwd
+      - /etc/shadow
+      - /etc/ssh/sshd_config
+    log_paths:
+      - /var/log/auth.log
+
+modules:
+  detection: true
+  correlation: true
+  alerting: true
+  storage: true
+
+thresholds:
+  anomaly_zscore: 3.0
+  port_scan_window_seconds: 10
+  port_scan_distinct_ports: 15
+
+alerting:
+  channels:
+    - type: console
+    # Set a real endpoint via IDS_ env override or a secret-injected
+    # render step — do not commit a real webhook URL/token here.
+    - type: webhook
+      url: ""
+
+storage:
+  driver: sqlite
+  path: /app/data/ids.db
+  retention_days: 30

@@ -1,0 +1,47 @@
+[Unit]
+Description=Go IDS daemon (idsd)
+Documentation=https://github.com/Hakan/go-ids
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/go-ids/idsd -config /etc/go-ids/config.yaml
+Restart=on-failure
+RestartSec=5s
+
+# --- Run as a dedicated, unprivileged user -------------------------------
+# Create with: useradd --system --no-create-home --shell /usr/sbin/nologin idsd
+User=idsd
+Group=idsd
+
+# --- Minimum privilege for packet capture (only if built with -tags pcap;
+# see internal/nids/capture_pcap.go and md/04-NIDS-MODULE.md) -------------
+# CAP_NET_RAW/CAP_NET_ADMIN let idsd open a capture socket without being
+# root. AmbientCapabilities grants them to the (non-root) service process;
+# CapabilityBoundingSet caps what it could ever gain even via a bug.
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+
+# --- Sandbox the rest of the system out ----------------------------------
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+
+# Only path idsd actually needs to write to: its own data directory
+# (storage.path in config.yaml) — everything else stays read-only per
+# ProtectSystem=strict above.
+ReadWritePaths=/var/lib/go-ids
+
+[Install]
+WantedBy=multi-user.target

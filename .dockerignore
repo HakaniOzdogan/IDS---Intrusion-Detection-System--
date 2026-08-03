@@ -1,0 +1,12 @@
+.git
+.github
+md
+test
+*.md
+web/frontend/node_modules
+web/frontend/dist
+data
+*.db
+*.db-wal
+*.db-shm
+.claude
