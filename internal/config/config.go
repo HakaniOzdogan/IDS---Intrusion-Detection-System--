@@ -24,8 +24,9 @@ type SensorsConfig struct {
 
 // NIDSConfig configures the network sensor.
 type NIDSConfig struct {
-	Enabled   bool   `mapstructure:"enabled"`
-	Interface string `mapstructure:"interface"`
+	Enabled     bool   `mapstructure:"enabled"`
+	Interface   string `mapstructure:"interface"`
+	Promiscuous bool   `mapstructure:"promiscuous"`
 }
 
 // HIDSConfig configures the host sensor.

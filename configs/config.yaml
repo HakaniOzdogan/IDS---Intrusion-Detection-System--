@@ -5,6 +5,7 @@ sensors:
   nids:
     enabled: true
     interface: eth0
+    promiscuous: false
   hids:
     enabled: true
     watch_paths:
