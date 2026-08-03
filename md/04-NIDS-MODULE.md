@@ -1,6 +1,7 @@
 # Faz 3 — NIDS Modülü (Ağ Trafiği İzleme)
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı (parse/metrics/sensor her yerde derlenir; canlı yakalama
+`-tags pcap` ile, henüz idsd main.go'ya bağlanmadı — bu Faz 5/9'da ele alınacak)
 **Bağımlılık:** Faz 2
 
 ## Amaç
