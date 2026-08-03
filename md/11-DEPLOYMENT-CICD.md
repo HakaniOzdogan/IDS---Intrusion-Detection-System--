@@ -1,6 +1,10 @@
 # Faz 10 — Deployment & CI/CD
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı (Docker build+run ile gerçekten doğrulandı: ~24MB,
+nonroot, /healthz+/readyz+/metrics çalışıyor. Branch protection ve gerçek
+registry push, bu ortamdan yapılamayan GitHub repo ayarları — CI'da
+docker-build job'ı push olmadan hazır, registry credential eklenince
+push:true yapılabilir)
 **Bağımlılık:** Faz 9
 
 ## Amaç
