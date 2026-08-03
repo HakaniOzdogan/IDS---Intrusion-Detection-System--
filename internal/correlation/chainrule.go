@@ -9,13 +9,16 @@ import (
 // ChainRule describes a sequence of alert Categories that, seen for the
 // same key (source IP) in order within Window, together indicate a more
 // serious, multi-step situation than any single alert does on its own —
-// e.g. Categories: ["port_scan", "ssh_login_fail", "fim_change"].
+// e.g. Categories: ["port_scan", "ssh_login_fail", "fim_change"]. There's
+// no severity field here: the correlated alert's severity is derived from
+// its Score (see scoring.go), same as every other alert in the system —
+// operators tune how serious a chain ends up looking via
+// EngineConfig.CategoryWeights, not by hardcoding it per rule.
 type ChainRule struct {
 	ID         string
 	Name       string
 	Categories []string
 	Window     time.Duration
-	Severity   core.Severity
 }
 
 // match performs a greedy, leftmost, in-order scan of history (assumed

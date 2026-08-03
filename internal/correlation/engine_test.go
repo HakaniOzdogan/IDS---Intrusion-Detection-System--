@@ -13,7 +13,6 @@ func attackChainRule() ChainRule {
 		Name:       "Port tarama -> SSH brute-force -> FIM değişikliği",
 		Categories: []string{"port_scan", "ssh_login_fail", "fim_change"},
 		Window:     time.Minute,
-		Severity:   core.SeverityCritical,
 	}
 }
 

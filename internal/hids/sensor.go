@@ -29,6 +29,14 @@ type Sensor struct {
 	logger        *slog.Logger
 	loginFailures *LoginFailureCounter
 
+	// HostIP identifies the machine this Sensor watches, for events that
+	// have no remote address of their own (currently: fim_change — a file
+	// change has no "source IP", but tagging it with the host's own
+	// address lets the correlation engine (which groups by SourceIP)
+	// still relate it to network/auth events observed on the same host.
+	// Optional; leave empty to omit SourceIP on FIM events entirely.
+	HostIP string
+
 	tailers []*Tailer
 	fim     *FIMWatcher
 }
@@ -121,6 +129,7 @@ func (s *Sensor) handleFIMChange(path, changeType string, old, current FileState
 		Source:    core.SourceHIDS,
 		Type:      "fim_change",
 		Severity:  severity,
+		SourceIP:  s.HostIP,
 		Metadata: map[string]any{
 			"path":        path,
 			"change_type": changeType,
