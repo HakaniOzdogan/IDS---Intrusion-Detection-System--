@@ -1,0 +1,36 @@
+log:
+  level: info
+
+sensors:
+  nids:
+    enabled: true
+    interface: eth0
+  hids:
+    enabled: true
+    watch_paths:
+      - /etc/passwd
+      - /etc/shadow
+    log_paths:
+      - /var/log/auth.log
+
+modules:
+  detection: true
+  correlation: true
+  alerting: true
+  storage: true
+
+thresholds:
+  anomaly_zscore: 3.0
+  port_scan_window_seconds: 10
+  port_scan_distinct_ports: 15
+
+alerting:
+  channels:
+    - type: console
+    - type: webhook
+      url: "https://example.com/webhook"
+
+storage:
+  driver: sqlite
+  path: data/ids.db
+  retention_days: 30
