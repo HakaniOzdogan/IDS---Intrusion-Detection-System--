@@ -138,6 +138,8 @@ func (d *AnomalyDetector) checkRate(e core.Event, st *ipState, ts time.Time) *co
 				Title:     "Anormal paket oranı",
 				Severity:  core.SeverityMedium,
 				Score:     severityScore(core.SeverityMedium),
+				SourceIP:  e.SourceIP,
+				Category:  "rate_anomaly",
 				EventIDs:  []string{e.ID},
 			}
 		}
@@ -192,6 +194,8 @@ func (d *AnomalyDetector) checkPortScan(e core.Event, st *ipState, ts time.Time,
 		Title:     "Olası port taraması",
 		Severity:  core.SeverityHigh,
 		Score:     severityScore(core.SeverityHigh),
+		SourceIP:  e.SourceIP,
+		Category:  "port_scan",
 		EventIDs:  []string{e.ID},
 	}
 }

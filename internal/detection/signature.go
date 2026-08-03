@@ -129,6 +129,8 @@ func (d *SignatureDetector) Detect(e core.Event) ([]core.Alert, error) {
 			Title:     r.Name,
 			Severity:  r.Severity,
 			Score:     severityScore(r.Severity),
+			SourceIP:  e.SourceIP,
+			Category:  e.Type,
 			RuleID:    r.ID,
 			EventIDs:  []string{e.ID},
 		})

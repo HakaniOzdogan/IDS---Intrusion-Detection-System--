@@ -40,13 +40,21 @@ type Event struct {
 // Alert is raised by a Detector or the CorrelationEngine when one or more
 // Events indicate a possible threat.
 type Alert struct {
-	ID            string    `json:"id"`
-	Timestamp     time.Time `json:"timestamp"`
-	Title         string    `json:"title"`
-	Description   string    `json:"description"`
-	Severity      Severity  `json:"severity"`
-	Score         float64   `json:"score"`
-	RuleID        string    `json:"rule_id,omitempty"`
-	CorrelationID string    `json:"correlation_id,omitempty"`
-	EventIDs      []string  `json:"event_ids"`
+	ID          string    `json:"id"`
+	Timestamp   time.Time `json:"timestamp"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	Severity    Severity  `json:"severity"`
+	Score       float64   `json:"score"`
+	// SourceIP carries the triggering Event's source IP forward so alerts
+	// can be grouped/correlated without re-fetching the original Events.
+	SourceIP string `json:"source_ip,omitempty"`
+	// Category is a coarse, stable classification of what kind of
+	// detection produced this alert (e.g. "port_scan", "ssh_login_fail",
+	// "fim_change") — the CorrelationEngine's chain rules match on this,
+	// not on the free-text Title.
+	Category      string   `json:"category,omitempty"`
+	RuleID        string   `json:"rule_id,omitempty"`
+	CorrelationID string   `json:"correlation_id,omitempty"`
+	EventIDs      []string `json:"event_ids"`
 }
