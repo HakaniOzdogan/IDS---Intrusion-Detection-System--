@@ -1,6 +1,8 @@
 # Faz 7 — Alerting / Bildirim Katmanı
 
-**Durum:** ✅ Tamamlandı (henüz idsd main.go'ya bağlanmadı — Faz 9'da ele alınacak)
+**Durum:** ✅ Tamamlandı — Faz 9'da idsd main.go'ya bağlandı (console her zaman
+aktif, webhook config'den; SSENotifier henüz panelin kendi mock SSE'siyle
+birleştirilmedi)
 **Bağımlılık:** Faz 6
 
 ## Amaç

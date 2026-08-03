@@ -1,6 +1,8 @@
 # Faz 9 — Entegrasyon Testleri & Uçtan Uca Doğrulama
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı (4/4 senaryo + goroutine-leak/yük testi; NIDS canlı
+yakalama hâlâ -tags pcap gerektirdiği için senaryolarda gerçek arayüz yerine
+nids.Sensor.Submit ile sentetik paket kullanıldı — bkz. md/04-NIDS-MODULE.md)
 **Bağımlılık:** Tüm önceki fazlar (0-8)
 
 ## Amaç

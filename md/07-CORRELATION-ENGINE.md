@@ -1,6 +1,7 @@
 # Faz 6 — Correlation & Scoring Motoru
 
-**Durum:** ✅ Tamamlandı (kural tanımları şimdilik kod içinde; dosyadan yükleme Faz 9'da ele alınabilir)
+**Durum:** ✅ Tamamlandı — Faz 9'da idsd main.go'ya bağlandı (varsayılan zincirler
+cmd/idsd/wiring.go'da; dosyadan yükleme henüz yok, ileride eklenebilir)
 **Bağımlılık:** Faz 5
 
 ## Amaç

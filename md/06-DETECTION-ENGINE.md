@@ -1,6 +1,6 @@
 # Faz 5 — Tespit Motoru (Detection Engine)
 
-**Durum:** ✅ Tamamlandı (henüz idsd main.go'ya bağlanmadı — Faz 9'da uçtan uca entegrasyonla ele alınacak)
+**Durum:** ✅ Tamamlandı — Faz 9'da idsd main.go'ya bağlandı (internal/pipeline)
 **Bağımlılık:** Faz 3, Faz 4
 
 ## Amaç

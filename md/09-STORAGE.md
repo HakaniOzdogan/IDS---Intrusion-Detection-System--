@@ -1,6 +1,7 @@
 # Faz 8 — Storage / Kalıcı Depolama
 
-**Durum:** ✅ Tamamlandı (henüz idsd main.go'ya bağlanmadı — Faz 9'da ele alınacak; retention scheduler kurulumu da orada)
+**Durum:** ✅ Tamamlandı — Faz 9'da idsd main.go'ya bağlandı (günlük retention
+ticker'ı dahil)
 **Bağımlılık:** Faz 2 (diğer modüllerle paralel yürütülebilir)
 
 ## Amaç
