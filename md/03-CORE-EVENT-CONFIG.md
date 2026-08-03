@@ -1,6 +1,6 @@
 # Faz 2 — Çekirdek Event Modeli & Config Sistemi
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı
 **Bağımlılık:** Faz 0 (Faz 1 ile paralel de yürütülebilir)
 
 ## Amaç
