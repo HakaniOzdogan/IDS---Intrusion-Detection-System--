@@ -1,6 +1,6 @@
 # Faz 4 — HIDS Modülü (Host Tabanlı İzleme)
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı (henüz idsd main.go'ya bağlanmadı — Faz 5/9'da ele alınacak)
 **Bağımlılık:** Faz 2 (Faz 3 ile paralel yürütülebilir)
 
 ## Amaç
