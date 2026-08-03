@@ -1,6 +1,6 @@
 # Faz 6 — Correlation & Scoring Motoru
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı (kural tanımları şimdilik kod içinde; dosyadan yükleme Faz 9'da ele alınabilir)
 **Bağımlılık:** Faz 5
 
 ## Amaç
