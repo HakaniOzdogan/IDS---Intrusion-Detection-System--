@@ -1,6 +1,6 @@
 # Faz 7 — Alerting / Bildirim Katmanı
 
-**Durum:** ⬜ Başlanmadı
+**Durum:** ✅ Tamamlandı (henüz idsd main.go'ya bağlanmadı — Faz 9'da ele alınacak)
 **Bağımlılık:** Faz 6
 
 ## Amaç
