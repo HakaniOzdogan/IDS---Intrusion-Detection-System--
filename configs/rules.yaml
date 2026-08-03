@@ -1,0 +1,23 @@
+# Development/test signature set. These are harmless test patterns used to
+# validate the detection pipeline end-to-end, not real threat signatures.
+rules:
+  - id: sig-test-001
+    name: "Test string in HTTP payload"
+    event_type: http_request
+    pattern: "TESTMALWARESTRING"
+    severity: medium
+
+  - id: sig-test-002
+    name: "SSH failed login observed"
+    event_type: ssh_login_fail
+    severity: low
+
+  - id: sig-test-003
+    name: "Telnet traffic (port 23)"
+    port: 23
+    severity: medium
+
+  - id: sig-test-004
+    name: "Critical file integrity change"
+    event_type: fim_change
+    severity: high
