@@ -81,6 +81,12 @@ func Open(path string) (*Store, error) {
 	return &Store{db: db}, nil
 }
 
+// Ping checks the database connection is alive — used to back a /readyz
+// check without idsd needing to know anything about SQLite itself.
+func (s *Store) Ping() error {
+	return s.db.Ping()
+}
+
 // Close releases the underlying database connection.
 func (s *Store) Close() error {
 	return s.db.Close()

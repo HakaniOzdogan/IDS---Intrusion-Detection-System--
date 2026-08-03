@@ -8,15 +8,24 @@ import (
 	"time"
 )
 
-// Server serves the mock IDS API consumed by the frontend panel.
+// Server serves the mock IDS API consumed by the frontend panel, plus
+// operational endpoints (health/readiness/metrics) for the real service.
 type Server struct {
-	store  *mockStore
-	logger *slog.Logger
+	store     *mockStore
+	logger    *slog.Logger
+	startedAt time.Time
+	ready     ReadyFunc
 }
 
 // NewServer builds a Server with seeded mock data.
 func NewServer(logger *slog.Logger) *Server {
-	return &Server{store: newMockStore(), logger: logger}
+	return &Server{store: newMockStore(), logger: logger, startedAt: time.Now()}
+}
+
+// SetReadyFunc installs the readiness check /readyz reports. Optional —
+// omitting it means /readyz always reports ready.
+func (s *Server) SetReadyFunc(f ReadyFunc) {
+	s.ready = f
 }
 
 // Handler returns the http.Handler with all API routes registered.
@@ -27,6 +36,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/events/stream", s.handleEventStream)
 	mux.HandleFunc("GET /api/alerts", s.handleAlerts)
 	mux.HandleFunc("GET /api/rules", s.handleRules)
+	mux.HandleFunc("GET /healthz", s.handleHealthz)
+	mux.HandleFunc("GET /readyz", s.handleReadyz)
+	mux.HandleFunc("GET /metrics", s.handleMetrics)
 	return withCORS(mux)
 }
 

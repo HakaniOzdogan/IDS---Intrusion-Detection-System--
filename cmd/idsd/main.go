@@ -66,6 +66,9 @@ func main() {
 	// doesn't ask this phase to take on.
 	addr := ":8090"
 	srv := webapi.NewServer(logger)
+	if store != nil {
+		srv.SetReadyFunc(store.Ping)
+	}
 
 	logger.Info("api server listening", "addr", addr)
 	if err := http.ListenAndServe(addr, srv.Handler()); err != nil {
