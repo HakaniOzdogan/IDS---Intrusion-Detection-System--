@@ -13,9 +13,10 @@ func nullTime(t time.Time) sql.NullTime {
 }
 
 func TestOpenFailsOnUnwritablePath(t *testing.T) {
-	// A path inside a directory that doesn't exist can't be created by
-	// SQLite, so this should surface as an error rather than panicking.
-	_, err := Open("/nonexistent-dir-xyz/test.db")
+	// Open creates missing parent directories, so this needs a path that's
+	// invalid outright (a NUL byte is illegal in a path on every platform)
+	// rather than merely a directory that doesn't exist yet.
+	_, err := Open("bad\x00path/test.db")
 	if err == nil {
 		t.Fatal("expected an error opening a db under a nonexistent directory")
 	}

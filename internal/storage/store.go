@@ -6,6 +6,8 @@ package storage
 import (
 	"database/sql"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	_ "modernc.org/sqlite"
 )
@@ -52,6 +54,12 @@ CREATE INDEX IF NOT EXISTS idx_alerts_source_ip ON alerts(source_ip);
 // already-committed data — see md/09-STORAGE.md's "veri kaybı yok" gate),
 // and ensures the schema exists.
 func Open(path string) (*Store, error) {
+	if dir := filepath.Dir(path); dir != "." && dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, fmt.Errorf("storage: creating directory %q: %w", dir, err)
+		}
+	}
+
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, fmt.Errorf("storage: opening %q: %w", path, err)
