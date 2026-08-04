@@ -129,7 +129,7 @@ func (s *mockStore) Rules() []Rule {
 }
 
 // pushRandomEvent appends a freshly generated event and returns it — used by
-// the SSE stream to simulate live traffic.
+// SubscribeEvents to simulate live traffic.
 func (s *mockStore) pushRandomEvent() Event {
 	e := randomEvent(time.Now())
 	s.mu.Lock()
@@ -139,4 +139,30 @@ func (s *mockStore) pushRandomEvent() Event {
 	}
 	s.mu.Unlock()
 	return e
+}
+
+// SubscribeEvents implements dataSource: a new mock event every 2 seconds
+// until the returned unsubscribe function is called.
+func (s *mockStore) SubscribeEvents() (<-chan Event, func()) {
+	ch := make(chan Event, 16)
+	done := make(chan struct{})
+	var closeOnce sync.Once
+
+	go func() {
+		ticker := time.NewTicker(2 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				select {
+				case ch <- s.pushRandomEvent():
+				default:
+				}
+			}
+		}
+	}()
+
+	return ch, func() { closeOnce.Do(func() { close(done) }) }
 }

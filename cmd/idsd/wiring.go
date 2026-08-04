@@ -15,46 +15,41 @@ import (
 	"github.com/Hakan/go-ids/internal/storage"
 )
 
-// defaultChainRules are the correlation chains wired in by default,
-// mirroring the scenarios md/10-INTEGRATION-TESTING.md describes.
-// Operator-defined rules (loaded from a file) are a natural follow-up but
-// out of scope here — see md/07-CORRELATION-ENGINE.md's note that this was
-// left for a later pass.
-func defaultChainRules(window time.Duration) []correlation.ChainRule {
-	return []correlation.ChainRule{
-		{
-			ID:         "chain-attack-sequence",
-			Name:       "Port taraması -> SSH başarısız giriş -> Dosya bütünlük değişikliği",
-			Categories: []string{"port_scan", "ssh_login_fail", "fim_change"},
-			Window:     window,
-		},
-		{
-			ID:         "chain-ssh-bruteforce",
-			Name:       "Tekrarlanan SSH başarısız giriş denemeleri",
-			Categories: []string{"ssh_login_fail", "ssh_login_fail", "ssh_login_fail"},
-			Window:     30 * time.Second,
-		},
-	}
-}
+// correlationRulesPath is the chain-rule definitions correlation.LoadRules
+// reads — see configs/correlation.yaml. Editing that file (adding a chain,
+// retuning a category weight) takes effect on the next idsd restart, no
+// rebuild needed — see md/07-CORRELATION-ENGINE.md 6.2.
+const correlationRulesPath = "configs/correlation.yaml"
 
-// defaultCategoryWeights makes repeated/combined signals score higher than
-// a plain average of the underlying (often individually low-severity)
-// alerts would — see internal/correlation/scoring.go: a correlated chain
-// is inherently more significant than any one of its parts, and this is
-// how that gets reflected in the final Score/Severity.
-func defaultCategoryWeights() map[string]float64 {
-	return map[string]float64{"ssh_login_fail": 3.0}
+// signatureRulesPath is the detection signature rule set (hot-reloaded —
+// see internal/detection/signature.go — unlike correlation's, which only
+// takes effect on restart; correlation state is a live in-memory buffer
+// that a rule-set swap could leave in an inconsistent shape, so this
+// project doesn't attempt hot-reload there).
+const signatureRulesPath = "configs/rules.yaml"
+
+// Components bundles everything buildPipeline constructs that something
+// else (main.go's webapi wiring, in particular) also needs a handle to.
+type Components struct {
+	Bus      *core.EventBus
+	Pipeline *pipeline.Pipeline
+	SSE      *alerting.SSENotifier
+	Rules    []detection.Rule
 }
 
 // buildPipeline wires detection, correlation, alerting, and storage into a
 // pipeline.Pipeline, and returns the EventBus everything else (HIDS/NIDS
 // sensors) should publish onto.
-func buildPipeline(cfg *config.Config, store *storage.Store, consoleOut io.Writer, logger *slog.Logger) (*core.EventBus, *pipeline.Pipeline, error) {
+func buildPipeline(cfg *config.Config, store *storage.Store, consoleOut io.Writer, logger *slog.Logger) (*Components, error) {
 	bus := core.NewEventBus(1024)
 
-	sig, err := detection.NewSignatureDetector("configs/rules.yaml", logger)
+	sig, err := detection.NewSignatureDetector(signatureRulesPath, logger)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
+	}
+	rules, err := detection.LoadRules(signatureRulesPath)
+	if err != nil {
+		return nil, err
 	}
 	anomaly := detection.NewAnomalyDetector(detection.AnomalyConfig{
 		ZScoreThreshold:       cfg.Thresholds.AnomalyZScore,
@@ -63,14 +58,23 @@ func buildPipeline(cfg *config.Config, store *storage.Store, consoleOut io.Write
 	})
 	engine := detection.NewEngine(logger, sig, anomaly)
 
+	chainRules, categoryWeights, err := correlation.LoadRules(correlationRulesPath)
+	if err != nil {
+		return nil, err
+	}
 	corrWindow := 5 * time.Minute
+	for _, r := range chainRules {
+		if r.Window > corrWindow {
+			corrWindow = r.Window
+		}
+	}
 	corrEngine := correlation.NewCorrelationEngine(correlation.EngineConfig{
 		Window:          corrWindow,
-		Rules:           defaultChainRules(corrWindow),
-		CategoryWeights: defaultCategoryWeights(),
+		Rules:           chainRules,
+		CategoryWeights: categoryWeights,
 	})
 
-	mgr := buildAlertManager(cfg, consoleOut, logger)
+	mgr, sse := buildAlertManager(cfg, consoleOut, logger)
 
 	p := pipeline.New(pipeline.Config{
 		Engine:      engine,
@@ -80,19 +84,28 @@ func buildPipeline(cfg *config.Config, store *storage.Store, consoleOut io.Write
 		Logger:      logger,
 	})
 
-	return bus, p, nil
+	return &Components{Bus: bus, Pipeline: p, SSE: sse, Rules: rules}, nil
 }
 
 // buildAlertManager sets up notification channels: console always (so an
-// operator has a local audit trail regardless of config), plus a webhook
-// per configured "webhook" channel in cfg.Alerting.Channels, each with its
-// own rate limiter so a flood of alerts can't hammer an external endpoint.
-func buildAlertManager(cfg *config.Config, consoleOut io.Writer, logger *slog.Logger) *alerting.Manager {
+// operator has a local audit trail regardless of config), an SSENotifier
+// always (so the panel's live Alerts feed has something to subscribe to,
+// same as it does for Events via the EventBus), plus a webhook per
+// configured "webhook" channel in cfg.Alerting.Channels, each with its own
+// rate limiter so a flood of alerts can't hammer an external endpoint.
+func buildAlertManager(cfg *config.Config, consoleOut io.Writer, logger *slog.Logger) (*alerting.Manager, *alerting.SSENotifier) {
 	allSeverities := []core.Severity{core.SeverityLow, core.SeverityMedium, core.SeverityHigh, core.SeverityCritical}
 
-	notifiers := map[string]core.Notifier{"console": alerting.NewConsoleNotifier(consoleOut)}
+	sse := alerting.NewSSENotifier(64)
+	notifiers := map[string]core.Notifier{
+		"console": alerting.NewConsoleNotifier(consoleOut),
+		"sse":     sse,
+	}
 	limiters := map[string]*alerting.TokenBucket{}
-	routes := []alerting.ChannelRoute{{Name: "console", Severities: allSeverities}}
+	routes := []alerting.ChannelRoute{
+		{Name: "console", Severities: allSeverities},
+		{Name: "sse", Severities: allSeverities},
+	}
 
 	for i, ch := range cfg.Alerting.Channels {
 		if ch.Type != "webhook" || ch.URL == "" {
@@ -107,12 +120,13 @@ func buildAlertManager(cfg *config.Config, consoleOut io.Writer, logger *slog.Lo
 		routes = append(routes, alerting.ChannelRoute{Name: name, Severities: []core.Severity{core.SeverityHigh, core.SeverityCritical}})
 	}
 
-	return alerting.NewManager(alerting.ManagerConfig{
+	mgr := alerting.NewManager(alerting.ManagerConfig{
 		Dedup:     alerting.NewDeduplicator(alerting.DefaultDedupWindow),
 		Routes:    routes,
 		Notifiers: notifiers,
 		Limiters:  limiters,
 	}, logger)
+	return mgr, sse
 }
 
 // watchHIDS starts log tailing and FIM watching for every path configured

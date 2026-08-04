@@ -6,20 +6,35 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/Hakan/go-ids/internal/core"
+	"github.com/Hakan/go-ids/internal/detection"
+	"github.com/Hakan/go-ids/internal/storage"
 )
 
-// Server serves the mock IDS API consumed by the frontend panel, plus
+// Server serves the IDS API consumed by the frontend panel, plus
 // operational endpoints (health/readiness/metrics) for the real service.
 type Server struct {
-	store     *mockStore
+	src       dataSource
 	logger    *slog.Logger
 	startedAt time.Time
 	ready     ReadyFunc
 }
 
-// NewServer builds a Server with seeded mock data.
+// NewServer builds a Server backed by seeded mock data (Faz 1 scope) —
+// used for local frontend development/tests. Real deployments use
+// NewServerWithPipeline instead.
 func NewServer(logger *slog.Logger) *Server {
-	return &Server{store: newMockStore(), logger: logger, startedAt: time.Now()}
+	return &Server{src: newMockStore(), logger: logger, startedAt: time.Now()}
+}
+
+// NewServerWithPipeline builds a Server backed by the real pipeline: past
+// Events/Alerts come from store, live Events stream from bus (the same bus
+// NIDS/HIDS publish to and detection consumes from), and rules reflects
+// the signature rule set idsd loaded at startup. activeSensors is the
+// count of enabled sensors (0-2), for the panel's status card.
+func NewServerWithPipeline(logger *slog.Logger, store *storage.Store, bus *core.EventBus, rules []detection.Rule, activeSensors int) *Server {
+	return &Server{src: newRealSource(store, bus, rules, activeSensors), logger: logger, startedAt: time.Now()}
 }
 
 // SetReadyFunc installs the readiness check /readyz reports. Optional —
@@ -60,24 +75,25 @@ func writeJSON(w http.ResponseWriter, v any) {
 }
 
 func (s *Server) handleStatus(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, s.store.Status())
+	writeJSON(w, s.src.Status())
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, s.store.Events())
+	writeJSON(w, s.src.Events())
 }
 
 func (s *Server) handleAlerts(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, s.store.Alerts())
+	writeJSON(w, s.src.Alerts())
 }
 
 func (s *Server) handleRules(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, s.store.Rules())
+	writeJSON(w, s.src.Rules())
 }
 
-// handleEventStream is a Server-Sent Events endpoint that pushes a new mock
-// event every couple of seconds so the frontend Live Feed has something to
-// render before the real NIDS/HIDS modules exist.
+// handleEventStream is a Server-Sent Events endpoint streaming new Events
+// as they arrive — mock ones on a timer (NewServer) or real ones off the
+// pipeline's EventBus (NewServerWithPipeline), transparently to this
+// handler either way.
 func (s *Server) handleEventStream(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -88,18 +104,20 @@ func (s *Server) handleEventStream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 
-	ticker := time.NewTicker(2 * time.Second)
-	defer ticker.Stop()
+	events, unsubscribe := s.src.SubscribeEvents()
+	defer unsubscribe()
 
 	for {
 		select {
 		case <-r.Context().Done():
 			return
-		case <-ticker.C:
-			e := s.store.pushRandomEvent()
+		case e, ok := <-events:
+			if !ok {
+				return
+			}
 			b, err := json.Marshal(e)
 			if err != nil {
-				s.logger.Error("marshal mock event", "error", err)
+				s.logger.Error("marshal event for SSE", "error", err)
 				continue
 			}
 			fmt.Fprintf(w, "data: %s\n\n", b)
