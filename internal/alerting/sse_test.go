@@ -9,8 +9,8 @@ import (
 
 func TestSSENotifierFansOutToSubscribers(t *testing.T) {
 	n := NewSSENotifier(4)
-	sub1 := n.Subscribe()
-	sub2 := n.Subscribe()
+	sub1, _ := n.Subscribe()
+	sub2, _ := n.Subscribe()
 
 	a := core.Alert{ID: "alert-1"}
 	if err := n.Notify(a); err != nil {
@@ -31,7 +31,7 @@ func TestSSENotifierFansOutToSubscribers(t *testing.T) {
 
 func TestSSENotifierDropsWhenSubscriberFull(t *testing.T) {
 	n := NewSSENotifier(1)
-	sub := n.Subscribe()
+	sub, _ := n.Subscribe()
 
 	n.Notify(core.Alert{ID: "alert-1"})
 	n.Notify(core.Alert{ID: "alert-2"}) // buffer full, must be dropped, not block

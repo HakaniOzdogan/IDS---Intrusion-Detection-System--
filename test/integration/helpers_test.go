@@ -128,7 +128,8 @@ func newTestSystem(t *testing.T) *testSystem {
 	})
 
 	bus := core.NewEventBus(1024)
-	go p.Run(bus.Subscribe())
+	pipelineEvents, _ := bus.Subscribe()
+	go p.Run(pipelineEvents)
 
 	return &testSystem{
 		t: t, bus: bus, p: p,

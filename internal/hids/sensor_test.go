@@ -17,7 +17,7 @@ func TestSensorEmitsSSHLoginFailEvent(t *testing.T) {
 	}
 
 	bus := core.NewEventBus(8)
-	sub := bus.Subscribe()
+	sub, _ := bus.Subscribe()
 
 	s := NewSensor(bus, nil)
 	defer s.Close()
@@ -51,7 +51,7 @@ func TestSensorEmitsFIMChangeEvent(t *testing.T) {
 	}
 
 	bus := core.NewEventBus(8)
-	sub := bus.Subscribe()
+	sub, _ := bus.Subscribe()
 
 	s := NewSensor(bus, nil)
 	defer s.Close()

@@ -26,7 +26,7 @@ func TestSensorLoadPacketLoss(t *testing.T) {
 	)
 
 	bus := core.NewEventBus(DefaultBacklog)
-	sub := bus.Subscribe()
+	sub, _ := bus.Subscribe()
 
 	var wg sync.WaitGroup
 	wg.Add(1)

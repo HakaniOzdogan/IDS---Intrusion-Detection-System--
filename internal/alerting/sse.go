@@ -11,7 +11,8 @@ import (
 // does). It's the Alert-side counterpart of core.EventBus.
 type SSENotifier struct {
 	mu          sync.RWMutex
-	subscribers []chan core.Alert
+	subscribers map[int]chan core.Alert
+	nextID      int
 	bufferSize  int
 }
 
@@ -21,17 +22,31 @@ func NewSSENotifier(bufferSize int) *SSENotifier {
 	if bufferSize <= 0 {
 		bufferSize = 1
 	}
-	return &SSENotifier{bufferSize: bufferSize}
+	return &SSENotifier{bufferSize: bufferSize, subscribers: make(map[int]chan core.Alert)}
 }
 
 // Subscribe registers a new listener, typically one per connected panel
-// client.
-func (n *SSENotifier) Subscribe() <-chan core.Alert {
+// client, and returns its channel plus an unsubscribe function. Callers
+// must call it when the client disconnects — see core.EventBus.Subscribe's
+// doc comment for why (same reasoning, same leak if skipped).
+func (n *SSENotifier) Subscribe() (<-chan core.Alert, func()) {
 	ch := make(chan core.Alert, n.bufferSize)
+
 	n.mu.Lock()
-	n.subscribers = append(n.subscribers, ch)
+	id := n.nextID
+	n.nextID++
+	n.subscribers[id] = ch
 	n.mu.Unlock()
-	return ch
+
+	unsubscribe := func() {
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		if ch, ok := n.subscribers[id]; ok {
+			delete(n.subscribers, id)
+			close(ch)
+		}
+	}
+	return ch, unsubscribe
 }
 
 // Notify implements core.Notifier, fanning a out to every subscriber. A

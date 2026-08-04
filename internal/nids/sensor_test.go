@@ -9,7 +9,7 @@ import (
 
 func TestSensorPublishesParsedEvent(t *testing.T) {
 	bus := core.NewEventBus(4)
-	sub := bus.Subscribe()
+	sub, _ := bus.Subscribe()
 
 	s := NewSensor(bus, nil)
 	defer s.Close()
@@ -33,7 +33,7 @@ func TestSensorPublishesParsedEvent(t *testing.T) {
 
 func TestSensorDoesNotPublishMalformedPackets(t *testing.T) {
 	bus := core.NewEventBus(4)
-	sub := bus.Subscribe()
+	sub, _ := bus.Subscribe()
 
 	s := NewSensor(bus, nil)
 	defer s.Close()
