@@ -1,0 +1,28 @@
+# Correlation chain rules. Add a new chain here (no rebuild needed) to
+# recognize a new multi-step attack pattern — see
+# md/07-CORRELATION-ENGINE.md 6.2.
+#
+# categories match core.Alert.Category, which detection sets from the
+# triggering Event's Type (signature alerts) or a fixed string ("port_scan",
+# "rate_anomaly" — anomaly alerts). A chain matches when its categories are
+# seen, in order, from the same source IP, within window_seconds.
+chains:
+  - id: chain-attack-sequence
+    name: "Port taraması -> SSH başarısız giriş -> Dosya bütünlük değişikliği"
+    categories: [port_scan, ssh_login_fail, fim_change]
+    window_seconds: 300
+
+  - id: chain-ssh-bruteforce
+    name: "Tekrarlanan SSH başarısız giriş denemeleri"
+    categories: [ssh_login_fail, ssh_login_fail, ssh_login_fail]
+    window_seconds: 30
+
+# Weights used when combining a matched chain's underlying alerts into one
+# score (internal/correlation/scoring.go) — a category not listed here
+# defaults to weight 1.0. Repeated/high-confidence signals are weighted up
+# so a chain's score reflects that a *correlated* pattern is more
+# significant than any single constituent alert's own (often low)
+# severity — see cmd/idsd/wiring.go's previous defaultCategoryWeights for
+# the reasoning this replaces.
+category_weights:
+  ssh_login_fail: 3.0
