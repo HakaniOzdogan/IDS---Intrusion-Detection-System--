@@ -1,10 +1,12 @@
 # Faz 10 — Deployment & CI/CD
 
-**Durum:** ✅ Tamamlandı (Docker build+run ile gerçekten doğrulandı: ~24MB,
-nonroot, /healthz+/readyz+/metrics çalışıyor. Branch protection ve gerçek
-registry push, bu ortamdan yapılamayan GitHub repo ayarları — CI'da
-docker-build job'ı push olmadan hazır, registry credential eklenince
-push:true yapılabilir)
+**Durum:** ⚠️ Kısmi — gözlemlenebilirlik uç noktaları (`/healthz`, `/readyz`,
+`/metrics`) uygulandı ve test edildi. Docker imajı, systemd unit ve prod
+config bir noktada eklenip Docker build+run ile doğrulanmıştı, ancak bu proje
+gerçekten bir sunucuya dağıtılmayacağı için kullanıcı isteğiyle kaldırıldı
+(Dockerfile, deploy/, configs/config.prod.yaml, CI'daki docker-build job'ı).
+Branch protection ve registry push zaten bu ortamdan yapılamayan GitHub repo
+ayarlarıydı.
 **Bağımlılık:** Faz 9
 
 ## Amaç
